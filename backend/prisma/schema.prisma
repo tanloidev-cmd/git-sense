@@ -1,0 +1,60 @@
+// git-sense database schema (SQLite via Prisma)
+// Database file lives at <project-root>/database/gitsense.db
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// A repository tracked by git-sense. Paths are stored as absolute paths.
+model Repo {
+  id            String   @id @default(cuid())
+  name          String
+  path          String   @unique
+  enabled       Boolean  @default(true)
+  defaultBranch String?
+  addedAt       DateTime @default(now())
+  lastCommitHash String? // most recent commit hash the watcher has processed
+
+  commits       CommitRecord[]
+  summaries     Summary[]
+
+  @@index([enabled])
+}
+
+// A cached commit history entry per repo. Surfaces in the timeline dashboard.
+model CommitRecord {
+  id        String   @id @default(cuid())
+  repoId    String
+  hash      String
+  author    String
+  email     String
+  date      DateTime
+  message   String
+  files     String   // JSON-encoded string[]
+  insertions Int     @default(0)
+  deletions  Int      @default(0)
+
+  repo      Repo     @relation(fields: [repoId], references: [id], onDelete: Cascade)
+
+  @@unique([repoId, hash])
+  @@index([repoId, date])
+}
+
+// An AI-generated artifact. `kind` distinguishes summary / pr / commit_msg.
+model Summary {
+  id        String   @id @default(cuid())
+  repoId    String
+  kind      String   // "summary" | "pr" | "commit"
+  scope     String   // e.g. commit hash, "staged", range
+  content   String   // JSON-encoded AISummary | PRDescription | CommitMessage
+  createdAt DateTime @default(now())
+
+  repo      Repo     @relation(fields: [repoId], references: [id], onDelete: Cascade)
+
+  @@index([repoId, kind, scope])
+}

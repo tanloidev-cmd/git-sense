@@ -1,0 +1,29 @@
+services:
+  git-sense:
+    build:
+      context: .
+    ports:
+      - "6868:6868"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 6868
+      FRONTEND_ORIGIN: http://localhost:6868
+      DATABASE_URL: file:/app/database/gitsense.db
+      LLM_BASE_URL: ${DOCKER_LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.3}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-120000}
+      LLM_AUTO_PULL: ${LLM_AUTO_PULL:-false}
+      WATCHER_POLL_MS: ${WATCHER_POLL_MS:-8000}
+      MAX_DIFF_CHARS: ${MAX_DIFF_CHARS:-20000}
+    volumes:
+      - ./database:/app/database
+      # Mount host repositories here, then add them in the UI using /repos/<name>.
+      # - /absolute/path/to/your/repos:/repos
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
